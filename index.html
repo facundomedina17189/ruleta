@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101510">
+  <title>Ruleta — Casino</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --felt: #14583e;
+      --felt-dark: #0c3829;
+      --gold: #d7b66c;
+      --cream: #f5eddb;
+      --muted: #a9b5a8;
+      --panel: #1a211b;
+      --red: #a73539;
+      --black: #17201c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 50% 30%, #243126 0, #111712 56%, #0b100c 100%);
+      color: var(--cream);
+      font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button { font: inherit; }
+    .shell { max-width: 1440px; margin: auto; padding: 22px 28px 30px; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #ffffff17;
+    }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 43px;
+      height: 43px;
+      border: 1px solid #d7b66c66;
+      border-radius: 50%;
+      color: var(--gold);
+      font-size: 23px;
+    }
+    .eyebrow, .label {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 1px 0 0; font: 500 21px/1.2 Georgia, serif; letter-spacing: .02em; }
+    .top-note { color: #aab4a8; font-size: 12px; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 315px;
+      gap: 22px;
+      padding-top: 21px;
+      align-items: start;
+    }
+    .game { min-width: 0; }
+    .table-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .table-name { font: 17px Georgia, serif; }
+    .table-limit { color: var(--muted); font-size: 11px; }
+    .roulette-stage {
+      position: relative;
+      display: grid;
+      min-height: 192px;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid #d7b66c35;
+      border-radius: 12px;
+      background:
+        radial-gradient(ellipse at 50% 110%, #34513a66, transparent 62%),
+        linear-gradient(135deg, #1d271e, #111711 75%);
+    }
+    .stage-glow {
+      position: absolute;
+      width: 250px;
+      height: 120px;
+      border-radius: 50%;
+      background: #d2a95112;
+      filter: blur(35px);
+    }
+    .wheel-wrap { position: relative; z-index: 1; width: 218px; height: 218px; }
+    .wheel {
+      position: absolute;
+      inset: 3px;
+      border: 7px solid #c5a35b;
+      border-radius: 50%;
+      background: #17231d;
+      box-shadow: 0 0 0 3px #332916, 0 0 0 5px #a7864b, 0 8px 26px #0009;
+      transition: transform 3s cubic-bezier(.12,.78,.08,1);
+    }
+    .wheel::before {
+      position: absolute;
+      z-index: 1;
+      inset: 62px;
+      content: "";
+      border: 2px solid #e0c47b;
+      border-radius: 50%;
+      background: radial-gradient(circle, #c8a556 0 11%, #73582b 12% 17%, #18261c 18% 100%);
+      box-shadow: inset 0 0 0 4px #17231d, inset 0 0 0 6px #b58e44;
+    }
+    .wheel-pocket {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 2;
+      display: grid;
+      width: 17px;
+      height: 22px;
+      place-items: center;
+      border: 1px solid #d5bd79;
+      border-radius: 3px;
+      color: #fff7e8;
+      font: 700 9px/1 system-ui, sans-serif;
+      text-shadow: 0 1px 2px #000;
+      transform: translate(-50%, -50%) rotate(var(--pocket-angle)) translateY(-85px) rotate(calc(-1 * var(--pocket-angle)));
+    }
+    .wheel-pocket.red { background: #a73539; }
+    .wheel-pocket.black { background: #17201c; }
+    .wheel-pocket.zero { background: #237b53; }
+    .wheel-pointer {
+      position: absolute;
+      z-index: 3;
+      top: -2px;
+      left: 50%;
+      width: 0;
+      height: 0;
+      transform: translateX(-50%);
+      border-top: 15px solid #f1d38b;
+      border-right: 9px solid transparent;
+      border-left: 9px solid transparent;
+      filter: drop-shadow(0 2px 2px #000);
+    }
+    .stage-result {
+      position: absolute;
+      z-index: 2;
+      right: max(8%, calc(50% - 205px));
+      display: grid;
+      min-width: 60px;
+      min-height: 72px;
+      place-items: center;
+      opacity: 0;
+      transform: translateY(5px);
+      transition: .25s ease;
+    }
+    .stage-result.show { opacity: 1; transform: translateY(0); }
+    .result-number {
+      display: grid;
+      width: 47px;
+      height: 47px;
+      place-items: center;
+      border: 2px solid var(--gold);
+      border-radius: 50%;
+      background: var(--black);
+      font: 24px Georgia, serif;
+    }
+    .result-number.red { background: var(--red); }
+    .result-number.zero { background: #237b53; }
+    .result-caption { margin-top: 4px; color: var(--gold); font-size: 9px; letter-spacing: .12em; }
+
+    .felt-wrap {
+      margin-top: 13px;
+      padding: 14px;
+      border: 1px solid #d7b66c45;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #176243, #104a34 65%, #0e402e);
+      box-shadow: inset 0 0 0 4px #0e3c2b, inset 0 0 30px #062d2080;
+    }
+    .felt-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 1px 2px 11px;
+      color: #d8e4d7;
+      font-size: 11px;
+    }
+    .felt-heading span:last-child { color: #b7cfbd; font-size: 10px; }
+    .number-layout { display: grid; grid-template-columns: 58px minmax(0, 1fr) 32px; gap: 7px; }
+    .zero-column { display: grid; }
+    .number-grid { display: grid; grid-template-columns: repeat(12, minmax(25px, 1fr)); gap: 4px; }
+    .number-cell, .zero-cell, .column-cell {
+      position: relative;
+      display: grid;
+      min-width: 0;
+      min-height: 43px;
+      place-items: center;
+      padding: 3px;
+      border: 1px solid #c9b47c9c;
+      border-radius: 4px;
+      color: #fff7e8;
+      cursor: pointer;
+      transition: .13s ease;
+    }
+    .number-cell { font: 15px Georgia, serif; }
+    .number-cell:hover, .zero-cell:hover, .column-cell:hover { transform: translateY(-2px); filter: brightness(1.25); }
+    .number-cell.red { background: #992f36; }
+    .number-cell.black { background: #16231d; }
+    .zero-cell { background: #1b7750; font: 20px Georgia, serif; }
+    .number-cell.selected, .zero-cell.selected, .column-cell.selected {
+      outline: 2px solid #f5d47e;
+      outline-offset: 1px;
+    }
+    .chip-on-cell {
+      position: absolute;
+      right: 2px;
+      bottom: 1px;
+      display: grid;
+      width: 17px;
+      height: 17px;
+      place-items: center;
+      border: 1px solid #fff9;
+      border-radius: 50%;
+      background: #d5b86b;
+      color: #182017;
+      font: 700 8px system-ui, sans-serif;
+    }
+    .column-stack { display: grid; grid-template-rows: repeat(3, 1fr); gap: 4px; }
+    .column-cell { min-height: 0; background: #173c2c; color: #e4d39e; font-weight: 700; }
+    .outer-bets {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 5px;
+      margin-top: 7px;
+    }
+    .outer-bet {
+      min-height: 35px;
+      padding: 5px 3px;
+      border: 1px solid #c4b47d99;
+      border-radius: 4px;
+      background: #16452f;
+      color: #efe7d3;
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .025em;
+      transition: .14s ease;
+    }
+    .outer-bet:hover { background: #226144; border-color: #f0d68e; }
+    .outer-bet.red-bet { background: #8c3235; }
+    .outer-bet.black-bet { background: #17221d; }
+    .outer-bet.selected { outline: 2px solid #f5d47e; outline-offset: 1px; }
+    .board-hint { margin: 10px 1px 0; color: #c4d6c6; font-size: 10px; }
+
+    .mode-panel {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border: 1px solid #ffffff17;
+      border-radius: 10px;
+      background: #151c16;
+    }
+    .mode-panel .label { margin-right: 5px; }
+    .mode-button {
+      padding: 7px 10px;
+      border: 1px solid #ffffff22;
+      border-radius: 6px;
+      background: #202a21;
+      color: #d6dfd3;
+      cursor: pointer;
+      font-size: 11px;
+      transition: .15s ease;
+    }
+    .mode-button:hover, .mode-button.active { border-color: var(--gold); color: #f5d98e; }
+    .mode-button.active { background: #3a3423; }
+    .mode-panel:has(#target-options:empty) { }
+    #target-options { display: contents; }
+
+    aside {
+      overflow: hidden;
+      border: 1px solid #ffffff1b;
+      border-radius: 12px;
+      background: linear-gradient(150deg, #20271f, #171d18);
+      box-shadow: 0 12px 35px #0003;
+    }
+    .aside-section { padding: 17px; }
+    .aside-section + .aside-section { border-top: 1px solid #ffffff15; }
+    .balance-head { display: flex; justify-content: space-between; align-items: start; }
+    .balance-value { margin-top: 6px; color: #f3d68b; font: 28px Georgia, serif; }
+    .currency { color: #aeb8a9; font-size: 11px; }
+    .balance-foot { display: flex; justify-content: space-between; margin-top: 13px; color: var(--muted); font-size: 11px; }
+    .balance-foot strong { color: #e5e9dd; font-weight: 600; }
+    .chips { display: flex; gap: 9px; margin-top: 12px; }
+    .chip {
+      position: relative;
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 3px dashed #fff9;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 3px #ffffff22, 0 3px 6px #0006;
+      color: white;
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 800;
+      transition: .14s ease;
+    }
+    .chip:hover { transform: translateY(-2px); }
+    .chip.active { outline: 2px solid #f4d786; outline-offset: 3px; }
+    .chip[data-value="10"] { background: #9c3d43; }
+    .chip[data-value="25"] { background: #356eae; }
+    .chip[data-value="100"] { background: #40834c; }
+    .chip[data-value="500"] { background: #694c93; }
+    .chip-note { margin: 10px 0 0; color: #aab5a8; font-size: 10px; }
+    .bet-list { display: grid; gap: 7px; max-height: 174px; overflow: auto; margin: 12px 0 0; padding: 0; list-style: none; }
+    .bet-item { display: flex; justify-content: space-between; gap: 8px; padding: 7px 8px; border-radius: 5px; background: #ffffff09; color: #dce3d8; font-size: 11px; }
+    .bet-item span:last-child { color: #f1d58a; white-space: nowrap; }
+    .empty-bets { padding: 13px 8px; border: 1px dashed #ffffff23; border-radius: 6px; color: #99a596; text-align: center; font-size: 11px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .action {
+      min-height: 39px;
+      border: 1px solid #ffffff24;
+      border-radius: 6px;
+      background: #272f27;
+      color: #dce3d7;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      transition: .15s ease;
+    }
+    .action:hover:not(:disabled) { border-color: #d7b66c; }
+    .action:disabled { opacity: .38; cursor: not-allowed; }
+    .action.spin {
+      grid-column: 1 / -1;
+      min-height: 47px;
+      border-color: #d7b66c;
+      background: linear-gradient(110deg, #b69048, #dfc27a);
+      color: #1d2117;
+      font-size: 13px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      box-shadow: 0 4px 14px #c0994633;
+    }
+    .action.spin:hover:not(:disabled) { filter: brightness(1.09); }
+    .status { min-height: 34px; margin-top: 9px; color: #bdc9b9; text-align: center; font-size: 11px; }
+    .status.win { color: #e8cd81; }
+    .history { display: flex; gap: 7px; margin-top: 11px; }
+    .history-ball {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border: 1px solid #ffffff24;
+      border-radius: 50%;
+      background: var(--black);
+      color: #f4ead6;
+      font-size: 11px;
+    }
+    .history-ball.red { background: var(--red); }
+    .history-ball.zero { background: #237b53; }
+    .history-empty { color: #aab5a8; font-size: 11px; }
+    .rules-note { margin: 0; color: #aeb8ab; font-size: 10px; line-height: 1.65; }
+    .rules-note strong { color: #dfc67f; font-weight: 600; }
+    .footer { margin-top: 18px; color: #778277; font-size: 10px; text-align: center; }
+
+    @media (max-width: 880px) {
+      .layout { grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; }
+      .shell { padding: 18px; }
+      .felt-wrap { padding: 10px; }
+      .number-layout { grid-template-columns: 48px minmax(0, 1fr) 28px; gap: 4px; }
+      .number-grid { gap: 3px; }
+      .number-cell, .zero-cell { min-height: 38px; }
+      .outer-bets { gap: 3px; }
+      .outer-bet { font-size: 9px; }
+    }
+    @media (max-width: 680px) {
+      .shell { padding: 15px 12px 22px; }
+      header { align-items: flex-start; }
+      .top-note { max-width: 110px; text-align: right; }
+      .layout { grid-template-columns: 1fr; }
+      aside { display: grid; grid-template-columns: 1fr 1fr; }
+      .aside-section + .aside-section { border-top: 0; }
+      .aside-section:nth-child(2) { border-left: 1px solid #ffffff15; }
+      .aside-section:nth-child(3), .aside-section:nth-child(4) { border-top: 1px solid #ffffff15; }
+      .aside-section:nth-child(4) { border-left: 1px solid #ffffff15; }
+      .number-layout { grid-template-columns: 39px minmax(0, 1fr) 24px; gap: 3px; }
+      .number-grid { gap: 2px; }
+      .number-cell, .zero-cell { min-height: 35px; padding: 1px; font-size: 12px; }
+      .column-cell { font-size: 10px; }
+      .chip-on-cell { width: 14px; height: 14px; font-size: 7px; }
+      .outer-bet { min-height: 38px; padding: 4px 1px; font-size: 8px; }
+      .wheel-wrap { width: 198px; height: 198px; }
+      .wheel::before { inset: 55px; }
+      .wheel-pocket { transform: translate(-50%, -50%) rotate(var(--pocket-angle)) translateY(-76px) rotate(calc(-1 * var(--pocket-angle))); }
+      .roulette-stage { min-height: 214px; }
+      .stage-result { right: 7%; }
+    }
+    @media (max-width: 390px) {
+      .felt-wrap { padding: 7px; }
+      .number-layout { grid-template-columns: 32px minmax(0, 1fr) 21px; }
+      .number-cell, .zero-cell { min-height: 31px; font-size: 11px; }
+      .outer-bets { grid-template-columns: repeat(3, 1fr); }
+      .outer-bet { min-height: 29px; font-size: 9px; }
+      .mode-panel { padding: 10px; gap: 6px; }
+      .mode-button { padding: 6px 7px; font-size: 10px; }
+      .aside-section { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">♜</div>
+        <div>
+          <div class="eyebrow">Juegos tradicionales</div>
+          <h1>Ruleta</h1>
+        </div>
+      </div>
+      <div class="top-note">Ruleta europea · 0–36</div>
+    </header>
+
+    <main class="layout">
+      <section class="game" aria-label="Mesa de ruleta">
+        <div class="table-top">
+          <div class="table-name">Mesa principal</div>
+          <div class="table-limit">Límites de mesa: $10 – $500</div>
+        </div>
+
+        <div class="roulette-stage" aria-label="Ruleta">
+          <div class="stage-glow"></div>
+          <div class="wheel-wrap">
+            <div class="wheel" id="wheel" role="img" aria-label="Ruleta europea numerada"></div>
+            <div class="wheel-pointer" aria-hidden="true"></div>
+          </div>
+          <div class="stage-result" id="stage-result" aria-live="polite">
+            <div class="result-number" id="result-number">—</div>
+            <div class="result-caption" id="result-caption">GANADOR</div>
+          </div>
+        </div>
+
+        <div class="felt-wrap">
+          <div class="felt-heading">
+            <span>PAÑO · APUESTAS INTERNAS Y EXTERNAS</span>
+            <span>El cero hace perder todas las chances</span>
+          </div>
+          <div class="number-layout">
+            <div class="zero-column"><button class="zero-cell" data-number="0" aria-label="Número 0">0</button></div>
+            <div class="number-grid" id="number-grid" aria-label="Números del 1 al 36"></div>
+            <div class="column-stack" aria-label="Apuestas a columnas">
+              <button class="column-cell" data-kind="column" data-value="3">3</button>
+              <button class="column-cell" data-kind="column" data-value="2">2</button>
+              <button class="column-cell" data-kind="column" data-value="1">1</button>
+            </div>
+          </div>
+          <div class="outer-bets" aria-label="Apuestas externas">
+            <button class="outer-bet" data-kind="dozen" data-value="1">1.ª DOCENA</button>
+            <button class="outer-bet" data-kind="dozen" data-value="2">2.ª DOCENA</button>
+            <button class="outer-bet" data-kind="dozen" data-value="3">3.ª DOCENA</button>
+            <button class="outer-bet" data-kind="low">1–18</button>
+            <button class="outer-bet" data-kind="high">19–36</button>
+            <button class="outer-bet" data-kind="even">PARES</button>
+            <button class="outer-bet" data-kind="odd">NONES</button>
+            <button class="outer-bet red-bet" data-kind="red">COLORADO</button>
+            <button class="outer-bet black-bet" data-kind="black">NEGRO</button>
+          </div>
+          <div class="board-hint" id="board-hint">Elegí una ficha y tocá un número para apostar a pleno.</div>
+        </div>
+
+        <div class="mode-panel" aria-label="Tipo de apuesta interna">
+          <span class="label">Apuesta</span>
+          <button class="mode-button active" data-mode="straight">Pleno · 35:1</button>
+          <button class="mode-button" data-mode="split">Medio-pleno · 17:1</button>
+          <button class="mode-button" data-mode="street">Calle · 11:1</button>
+          <button class="mode-button" data-mode="corner">Cuadro · 8:1</button>
+          <button class="mode-button" data-mode="line">Línea · 5:1</button>
+          <span id="target-options"></span>
+        </div>
+      </section>
+
+      <aside aria-label="Controles de juego">
+        <section class="aside-section">
+          <div class="balance-head">
+            <div>
+              <div class="label">Saldo disponible</div>
+              <div class="balance-value" id="balance">$1.000</div>
+            </div>
+            <div class="currency">FICHAS</div>
+          </div>
+          <div class="balance-foot"><span>En juego</span><strong id="wager-total">$0</strong></div>
+        </section>
+
+        <section class="aside-section">
+          <div class="label">Elegí el valor de ficha</div>
+          <div class="chips" role="group" aria-label="Valor de ficha">
+            <button class="chip active" data-value="10" aria-label="Ficha de 10">$10</button>
+            <button class="chip" data-value="25" aria-label="Ficha de 25">$25</button>
+            <button class="chip" data-value="100" aria-label="Ficha de 100">$100</button>
+            <button class="chip" data-value="500" aria-label="Ficha de 500">$500</button>
+          </div>
+          <p class="chip-note">Cada selección agrega una ficha a la apuesta.</p>
+        </section>
+
+        <section class="aside-section">
+          <div class="label">Tus apuestas</div>
+          <ul class="bet-list" id="bet-list"><li class="empty-bets">Todavía no hay apuestas</li></ul>
+          <div class="actions">
+            <button class="action" id="undo" disabled>Deshacer</button>
+            <button class="action" id="clear" disabled>Retirar todo</button>
+            <button class="action spin" id="spin" disabled>Girar · No va más</button>
+          </div>
+          <div class="status" id="status" aria-live="polite">Hacé tus apuestas para comenzar.</div>
+        </section>
+
+        <section class="aside-section">
+          <div class="label">Últimos resultados</div>
+          <div class="history" id="history"><span class="history-empty">La mesa aún no giró.</span></div>
+        </section>
+
+        <section class="aside-section">
+          <p class="rules-note"><strong>Pagos:</strong> las apuestas ganadoras reciben la ganancia indicada más la ficha apostada. Si sale 0, pierden todas las chances; ganan únicamente las apuestas que incluyan el 0.</p>
+        </section>
+      </aside>
+    </main>
+    <div class="footer">Juego de demostración con saldo ficticio · Sin dinero real</div>
+  </div>
+
+  <script>
+    const redNumbers = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+    const europeanWheelOrder = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+    const wheel = document.getElementById("wheel");
+    const sectorAngle = 360 / europeanWheelOrder.length;
+    let wheelAngle = 0;
+    const numberGrid = document.getElementById("number-grid");
+    const betList = document.getElementById("bet-list");
+    const boardHint = document.getElementById("board-hint");
+    const modeButtons = [...document.querySelectorAll(".mode-button")];
+    const outsideButtons = [...document.querySelectorAll(".outer-bet, .column-cell")];
+    const chips = [...document.querySelectorAll(".chip")];
+    const bets = [];
+    const history = [];
+    let balance = 1000;
+    let chipValue = 10;
+    let mode = "straight";
+    let pendingNumber = null;
+    let spinning = false;
+
+    const modeDetails = {
+      straight: { label: "Pleno", odds: 35, hint: "Elegí una ficha y tocá un número para apostar a pleno." },
+      split: { label: "Medio-pleno", odds: 17, hint: "Tocá dos números contiguos en el paño para formar un medio-pleno." },
+      street: { label: "Calle", odds: 11, hint: "Tocá un número para apostar a los tres de su hilera." },
+      corner: { label: "Cuadro", odds: 8, hint: "Tocá un número para apostar a un cuadro contiguo de cuatro números." },
+      line: { label: "Línea", odds: 5, hint: "Tocá un número para apostar a una línea de seis números contiguos." }
+    };
+
+    wheel.style.background = `conic-gradient(from -${sectorAngle / 2}deg, ${europeanWheelOrder.map((number, index) => {
+      const color = number === 0 ? "#237b53" : redNumbers.has(number) ? "#a73539" : "#17201c";
+      return `${color} ${index * sectorAngle}deg ${(index + 1) * sectorAngle}deg`;
+    }).join(", ")})`;
+    europeanWheelOrder.forEach((number, index) => {
+      const pocket = document.createElement("span");
+      pocket.className = `wheel-pocket ${number === 0 ? "zero" : redNumbers.has(number) ? "red" : "black"}`;
+      pocket.style.setProperty("--pocket-angle", `${index * sectorAngle}deg`);
+      pocket.textContent = String(number);
+      pocket.setAttribute("aria-label", `Número ${number}`);
+      wheel.append(pocket);
+    });
+
+    for (let row = 0; row < 3; row++) {
+      for (let column = 0; column < 12; column++) {
+        const n = column * 3 + (3 - row);
+        const cell = document.createElement("button");
+        cell.className = `number-cell ${redNumbers.has(n) ? "red" : "black"}`;
+        cell.dataset.number = String(n);
+        cell.setAttribute("aria-label", `Número ${n}, ${redNumbers.has(n) ? "colorado" : "negro"}`);
+        cell.textContent = String(n);
+        numberGrid.append(cell);
+      }
+    }
+
+    function formatMoney(value) {
+      return "$" + new Intl.NumberFormat("es-AR").format(value);
+    }
+
+    function betName(kind, value) {
+      if (kind === "number") return `Pleno ${value}`;
+      if (kind === "split") return `Medio-pleno ${value.join(" / ")}`;
+      if (kind === "street") return `Calle ${value[0]}–${value[2]}`;
+      if (kind === "corner") return `Cuadro ${value.join("–")}`;
+      if (kind === "line") return `Línea ${value[0]}–${value[value.length - 1]}`;
+      if (kind === "dozen") return `${["", "1.ª", "2.ª", "3.ª"][value]} docena`;
+      if (kind === "column") return `${value}.ª columna`;
+      if (kind === "low") return "Menor (1–18)";
+      if (kind === "high") return "Mayor (19–36)";
+      if (kind === "even") return "Pares";
+      if (kind === "odd") return "Nones";
+      if (kind === "red") return "Colorado";
+      return "Negro";
+    }
+
+    function addBet(kind, value, odds, name) {
+      if (spinning || chipValue > balance) {
+        if (chipValue > balance) setStatus("No tenés saldo suficiente para esa ficha.");
+        return;
+      }
+      bets.push({ kind, value, odds, name: name || betName(kind, value), amount: chipValue });
+      balance -= chipValue;
+      pendingNumber = null;
+      render();
+      setStatus("Apuesta agregada. ¡Suerte!");
+    }
+
+    function setStatus(message, win = false) {
+      const status = document.getElementById("status");
+      status.textContent = message;
+      status.classList.toggle("win", win);
+    }
+
+    function render() {
+      document.getElementById("balance").textContent = formatMoney(balance);
+      document.getElementById("wager-total").textContent = formatMoney(bets.reduce((sum, bet) => sum + bet.amount, 0));
+      betList.replaceChildren();
+      if (!bets.length) {
+        const empty = document.createElement("li");
+        empty.className = "empty-bets";
+        empty.textContent = "Todavía no hay apuestas";
+        betList.append(empty);
+      } else {
+        bets.forEach((bet) => {
+          const item = document.createElement("li");
+          item.className = "bet-item";
+          const title = document.createElement("span");
+          const amount = document.createElement("span");
+          title.textContent = bet.name;
+          amount.textContent = formatMoney(bet.amount);
+          item.append(title, amount);
+          betList.append(item);
+        });
+      }
+      document.getElementById("undo").disabled = spinning || !bets.length;
+      document.getElementById("clear").disabled = spinning || !bets.length;
+      document.getElementById("spin").disabled = spinning || !bets.length;
+      document.querySelectorAll(".chip").forEach((chip) => {
+        chip.disabled = spinning;
+        chip.classList.toggle("active", Number(chip.dataset.value) === chipValue);
+      });
+      document.querySelectorAll(".number-cell, .zero-cell").forEach((cell) => {
+        const number = Number(cell.dataset.number);
+        const count = bets.filter((bet) => bet.kind === "number" && bet.value === number).length;
+        const existing = cell.querySelector(".chip-on-cell");
+        if (existing) existing.remove();
+        if (count) {
+          const marker = document.createElement("span");
+          marker.className = "chip-on-cell";
+          marker.textContent = String(count);
+          cell.append(marker);
+        }
+        cell.classList.toggle("selected", pendingNumber === number);
+        cell.disabled = spinning;
+      });
+      document.querySelectorAll(".outer-bet, .column-cell, .mode-button").forEach((button) => {
+        button.disabled = spinning;
+      });
+      document.querySelectorAll(".history-ball").forEach((ball, index) => {
+        ball.style.opacity = String(1 - index * .12);
+      });
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      pendingNumber = null;
+      modeButtons.forEach((button) => button.classList.toggle("active", button.dataset.mode === mode));
+      boardHint.textContent = modeDetails[mode].hint;
+    }
+
+    function numbersAdjacent(a, b) {
+      if (a === 0 || b === 0) return [1, 2, 3].includes(a === 0 ? b : a);
+      const rowA = 2 - ((a - 1) % 3), colA = Math.floor((a - 1) / 3);
+      const rowB = 2 - ((b - 1) % 3), colB = Math.floor((b - 1) / 3);
+      return Math.abs(rowA - rowB) + Math.abs(colA - colB) === 1;
+    }
+
+    function onNumber(number) {
+      if (spinning) return;
+      if (mode === "straight") return addBet("number", number, 35);
+      if (mode === "split") {
+        if (pendingNumber === null) {
+          pendingNumber = number;
+          boardHint.textContent = `Elegiste ${number}. Ahora tocá un número contiguo.`;
+          render();
+          return;
+        }
+        if (pendingNumber === number) {
+          pendingNumber = null;
+          boardHint.textContent = modeDetails.split.hint;
+          render();
+          return;
+        }
+        if (!numbersAdjacent(pendingNumber, number)) {
+          pendingNumber = number;
+          boardHint.textContent = `No son contiguos. Elegiste ${number}; tocá un número contiguo.`;
+          render();
+          return;
+        }
+        return addBet("split", [pendingNumber, number].sort((a, b) => a - b), 17);
+      }
+
+      const row = number === 0 ? -1 : 2 - ((number - 1) % 3);
+      const col = number === 0 ? 0 : Math.floor((number - 1) / 3);
+      if (mode === "street") {
+        if (number === 0) return setStatus("La calle se apuesta sobre una hilera del 1 al 36.");
+        const nums = [col * 3 + 1, col * 3 + 2, col * 3 + 3];
+        return addBet("street", nums, 11);
+      }
+      if (mode === "corner") {
+        if (number === 0) return setStatus("El cuadro se apuesta sobre números del 1 al 36.");
+        const topRow = Math.min(row, 1);
+        const leftCol = Math.min(col, 10);
+        const nums = [topRow, topRow + 1].flatMap((r) =>
+          [leftCol, leftCol + 1].map((c) => c * 3 + (3 - r))
+        );
+        return addBet("corner", nums, 8);
+      }
+      if (mode === "line") {
+        if (number === 0) return setStatus("La línea se apuesta sobre dos hileras del 1 al 36.");
+        const leftCol = Math.min(col, 10);
+        const nums = [leftCol, leftCol + 1].flatMap((c) =>
+          [0, 1, 2].map((r) => c * 3 + (3 - r))
+        );
+        return addBet("line", nums, 5);
+      }
+    }
+
+    function wins(bet, result) {
+      if (bet.kind === "number") return bet.value === result;
+      if (bet.kind === "split" || bet.kind === "street" || bet.kind === "corner" || bet.kind === "line") return bet.value.includes(result);
+      if (result === 0) return false;
+      if (bet.kind === "dozen") return Math.ceil(result / 12) === bet.value;
+      if (bet.kind === "column") return result % 3 === bet.value % 3;
+      if (bet.kind === "low") return result <= 18;
+      if (bet.kind === "high") return result >= 19;
+      if (bet.kind === "even") return result % 2 === 0;
+      if (bet.kind === "odd") return result % 2 === 1;
+      if (bet.kind === "red") return redNumbers.has(result);
+      if (bet.kind === "black") return !redNumbers.has(result);
+      return false;
+    }
+
+    function resultColor(result) {
+      return result === 0 ? "zero" : redNumbers.has(result) ? "red" : "black";
+    }
+
+    function renderHistory() {
+      const container = document.getElementById("history");
+      container.replaceChildren();
+      if (!history.length) {
+        const empty = document.createElement("span");
+        empty.className = "history-empty";
+        empty.textContent = "La mesa aún no giró.";
+        container.append(empty);
+        return;
+      }
+      history.slice(0, 7).forEach(({ number, color }) => {
+        const ball = document.createElement("span");
+        ball.className = `history-ball ${color}`;
+        ball.textContent = String(number);
+        container.append(ball);
+      });
+    }
+
+    function spin() {
+      if (spinning || !bets.length) return;
+      spinning = true;
+      setMode(mode);
+      document.getElementById("stage-result").classList.remove("show");
+      render();
+      setStatus("¡No va más! La bola está girando…");
+
+      const result = Math.floor(Math.random() * 37);
+      const resultIndex = europeanWheelOrder.indexOf(result);
+      const landingAngle = (360 - resultIndex * sectorAngle - wheelAngle % 360 + 360) % 360;
+      const targetAngle = wheelAngle + 5 * 360 + landingAngle;
+      requestAnimationFrame(() => {
+        wheel.style.transform = `rotate(${targetAngle}deg)`;
+      });
+      window.setTimeout(() => {
+        wheelAngle = targetAngle % 360;
+        const color = resultColor(result);
+        const winningBets = bets.filter((bet) => wins(bet, result));
+        const returned = winningBets.reduce((sum, bet) => sum + bet.amount * (bet.odds + 1), 0);
+        const stake = bets.reduce((sum, bet) => sum + bet.amount, 0);
+        balance += returned;
+        const net = returned - stake;
+        bets.length = 0;
+        history.unshift({ number: result, color });
+        const numberElement = document.getElementById("result-number");
+        numberElement.textContent = String(result);
+        numberElement.className = `result-number ${color}`;
+        document.getElementById("result-caption").textContent = color === "zero" ? "CERO" : color === "red" ? "COLORADO" : "NEGRO";
+        document.getElementById("stage-result").classList.add("show");
+        spinning = false;
+        render();
+        renderHistory();
+        if (returned > 0) setStatus(`¡Ganaste ${formatMoney(returned)}! ${net >= 0 ? "Balance neto: +" : "Balance neto: "}${formatMoney(Math.abs(net))}.`, true);
+        else setStatus(result === 0 ? "Salió el cero: todas las chances pierden." : "No hubo apuestas ganadoras. Probá otra vez.");
+      }, 3050);
+    }
+
+    modeButtons.forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
+    chips.forEach((chip) => chip.addEventListener("click", () => {
+      if (spinning) return;
+      chipValue = Number(chip.dataset.value);
+      render();
+    }));
+    document.querySelectorAll(".number-cell, .zero-cell").forEach((cell) => {
+      cell.addEventListener("click", () => onNumber(Number(cell.dataset.number)));
+    });
+    outsideButtons.forEach((button) => button.addEventListener("click", () => {
+      const kind = button.dataset.kind;
+      const value = Number(button.dataset.value);
+      const odds = ["dozen", "column"].includes(kind) ? 2 : 1;
+      addBet(kind, value, odds);
+    }));
+    document.getElementById("undo").addEventListener("click", () => {
+      if (spinning || !bets.length) return;
+      balance += bets.pop().amount;
+      render();
+      setStatus("Se retiró la última apuesta.");
+    });
+    document.getElementById("clear").addEventListener("click", () => {
+      if (spinning) return;
+      balance += bets.reduce((sum, bet) => sum + bet.amount, 0);
+      bets.length = 0;
+      pendingNumber = null;
+      render();
+      setStatus("Retiraste todas tus apuestas.");
+    });
+    document.getElementById("spin").addEventListener("click", spin);
+
+    render();
+  </script>
+</body>
+</html>
